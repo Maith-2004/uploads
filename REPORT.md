@@ -179,35 +179,115 @@ EBNF notation: `+` = one or more, `[ ]` = optional, `( )` = grouping, `|` = alte
 
 ---
 
-## Task 4: Validation & Test Results
+## Task 4: Sample Programs & Validation
+
+This section provides sample programs written in TaskLang++ to demonstrate its syntax, alongside the validation results from the parser.
 
 ### Test 1 — Simple Daily Task
-**Input:** `TASK dailyReport { RUN "report.py"  EVERY DAY AT 06:00 }`
+**Sample Program:**
+```text
+TASK dailyReport { 
+    RUN "report.py"  
+    EVERY DAY AT 06:00 
+}
+```
 **Result:** Parses successfully, prints execution block with schedule.
 **Status:** PASS
 
 ### Test 2 — Multi-Step Workflow with Conditions
-**Input:** 3 tasks: backupDB, sendReport (AFTER backupDB IF success), cleanup (weekly)
+**Sample Program:** 
+```text
+TASK backupDB {
+    RUN "backup.sh"
+    EVERY DAY AT 02:00
+}
+
+TASK sendReport {
+    RUN "report.py"
+    AFTER backupDB
+    IF success
+}
+
+TASK cleanup {
+    RUN "cleanup.sh"
+    EVERY WEEK ON SUNDAY AT 03:00
+}
+```
 **Result:** Topological sort correctly places backupDB before sendReport.
 **Status:** PASS
 
 ### Test 3 — Complex Dependencies (BEFORE/AFTER/DEPENDS ON)
-**Input:** 4 chained tasks using all three dependency keywords
-**Result:** All 4 tasks execute in correct dependency order.
+**Sample Program:**
+```text
+TASK fetchData {
+    RUN "fetch.sh"
+    EVERY DAY AT 01:00
+    BEFORE processData
+}
+
+TASK processData {
+    RUN "process.py"
+    DEPENDS ON fetchData
+}
+
+TASK generateReport {
+    RUN "gen_report.py"
+    AFTER processData
+    IF success
+}
+```
+**Result:** All 3 tasks execute in correct dependency order.
 **Status:** PASS
 
 ### Test 4 — Circular Dependency
-**Input:** taskA AFTER taskB, taskB AFTER taskA
+**Sample Program:**
+```text
+TASK taskA {
+    RUN "scriptA.sh"
+    AFTER taskB
+}
+
+TASK taskB {
+    RUN "scriptB.sh"
+    AFTER taskA
+}
+```
 **Result:** DFS detects cycle, prints informative error, aborts.
 **Status:** PASS (correctly rejected)
 
 ### Test 5 — Invalid Syntax
-**Input:** Task missing RUN; unknown `@` character
+**Sample Program:**
+```text
+TASK brokenTask {
+    EVERY DAY AT 09:00
+}
+
+TASK badChar {
+    RUN "script.sh"
+    @ AT 10:00
+}
+```
 **Result:** Lexical error for `@`; syntax error for missing RUN.
 **Status:** PASS (correctly rejected)
 
 ### Test 6 — Edge Cases
-**Input:** Task with dependency on non-existent task
+**Sample Program:**
+```text
+TASK morningCheck {
+    RUN "check.sh"
+    EVERY DAY AT 07:30
+}
+
+TASK missingDep {
+    RUN "script.py"
+    AFTER nonExistentTask
+}
+
+TASK weeklyCleanup {
+    RUN "weekly.sh"
+    EVERY WEEK ON FRIDAY AT 22:00
+}
+```
 **Result:** Semantic error: "depends on unknown task 'nonExistentTask'"
 **Status:** PASS (correctly rejected)
 
